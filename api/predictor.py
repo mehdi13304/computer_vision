@@ -57,6 +57,14 @@ def get_available_models() -> dict[str, dict[str, object]]:
     }
 
 
+def _normalize_patchcore_score(raw_score: float, threshold: float) -> float:
+    """Normalise la distance L2 brute de PatchCore dans [0, 1] autour du seuil."""
+    score = max(0.0, float(raw_score))
+    if threshold <= 0:
+        return min(1.0, score)
+    return score / (score + float(threshold))
+
+
 def _predict_patchcore(image_bytes: bytes) -> dict:
     (
         image_label,
@@ -71,6 +79,11 @@ def _predict_patchcore(image_bytes: bytes) -> dict:
     # Convertir le tenseur en entier Python
     if isinstance(image_label, torch.Tensor):
         image_label = image_label.item()
+
+    normalized_score = _normalize_patchcore_score(
+        float(image_score),
+        float(config["image_threshold"]),
+    )
 
     # Convertir la classe numérique en statut textuel et classifier le type de défaut
     if image_label == 1:
@@ -94,7 +107,7 @@ def _predict_patchcore(image_bytes: bytes) -> dict:
 
     return {
         "status": status,
-        "anomaly_score": float(image_score),
+        "anomaly_score": normalized_score,
         "defect_type": defect_type,
         "mask": encode_image(mask_image),
         "image": encode_image(overlay_image),
