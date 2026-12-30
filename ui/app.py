@@ -93,7 +93,8 @@ except requests.exceptions.RequestException:
 # Choix du modèle
 MODEL_OPTIONS = {
     "PatchCore + Classifieur de défauts": "patchcore",
-    "YOLO (détection produit + segmentation défaut)": "yolo",
+    "YOLO11n (détection produit + segmentation défaut)": "yolo",
+    "YOLO26n (classification + segmentation)": "yolo26",
 }
 selected_label = st.radio(
     "Modèle d'inspection",
@@ -112,7 +113,18 @@ if selected_model == "yolo" and st.session_state.api_models:
             details.append("poids `industrie/runs/defect_seg/weights/best.pt` absents")
         if not yolo_info.get("product_weights_exists", True) and not yolo_info.get("direct") and not yolo_info.get("opencv_fallback"):
             details.append("poids `industrie/runs/product_det/weights/best.pt` absents")
-        st.warning("Modèle YOLO non prêt : " + ", ".join(details))
+        st.warning("Modèle YOLO11n non prêt : " + ", ".join(details))
+elif selected_model == "yolo26" and st.session_state.api_models:
+    yolo26_info = st.session_state.api_models.get("yolo26", {})
+    if yolo26_info and not yolo26_info.get("available", False):
+        details = []
+        if not yolo26_info.get("ultralytics_installed", True):
+            details.append("paquet `ultralytics` non installé")
+        if not yolo26_info.get("cls_weights_exists", True):
+            details.append("poids `computer vision/runs/classify/bottle_yolo26n/weights/best.pt` absents")
+        st.warning("Modèle YOLO26n non prêt : " + ", ".join(details))
+    elif yolo26_info and not yolo26_info.get("seg_weights_exists", True):
+        st.info("YOLO26n-seg absent : classification seule (pas de masque de défaut).")
 
 
 # Importation d'une image

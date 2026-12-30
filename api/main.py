@@ -7,8 +7,8 @@ from api.schemas import ModelType, PredictionResponse
 
 app = FastAPI(
     title="Bottle Inspection API",
-    description="API de detection des defauts sur les bouteilles (PatchCore / YOLO)",
-    version="1.1.0"
+    description="API de detection des defauts sur les bouteilles (PatchCore / YOLO11n / YOLO26n)",
+    version="1.2.0"
 )
 
 @app.get("/health")
@@ -24,7 +24,7 @@ async def predict_endpoint(
     image: UploadFile = File(...),
     model: ModelType | None = Query(
         default=None,
-        description="Backend de détection : 'patchcore' (défaut) ou 'yolo'.",
+        description="Backend de détection : 'patchcore' (défaut), 'yolo' (YOLO11n) ou 'yolo26' (YOLO26n).",
     ),
 ):
     try:

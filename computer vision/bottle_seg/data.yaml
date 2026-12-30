@@ -1,0 +1,9 @@
+path: C:/Users/hp/Desktop/bottle_inspection/computer vision/bottle_seg
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: broken_large
+  1: broken_small
+  2: contamination

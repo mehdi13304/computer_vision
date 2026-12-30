@@ -13,6 +13,7 @@ from cnn.defect_classifier import (
 from cnn.predict import DEFAULT_CHECKPOINT_PATH, load_model, predict_mask
 from src.patchcore_backend import run_pipeline_with_features
 from src.yolo_backend import get_yolo_status, run_yolo_pipeline
+from src.yolo26_backend import get_yolo26_status, run_yolo26_pipeline
 
 
 directory = "models/patchcore_bottle"
@@ -39,7 +40,7 @@ def _get_defect_classifier_bundle():
 
 
 def get_available_models() -> dict[str, dict[str, object]]:
-    """Retourne l'état de disponibilité des backends PatchCore et YOLO."""
+    """Retourne l'état de disponibilité des backends PatchCore, YOLO11n et YOLO26n."""
     patchcore_dir = Path(os.getenv("MODEL_PATH", directory))
     patchcore_ready = (patchcore_dir / "config.json").is_file() and (
         patchcore_dir / "memory_bank.pt"
@@ -52,6 +53,7 @@ def get_available_models() -> dict[str, dict[str, object]]:
             "cnn_fallback_available": Path(cnn_checkpoint_path).is_file(),
         },
         "yolo": get_yolo_status(),
+        "yolo26": get_yolo26_status(),
     }
 
 
@@ -114,12 +116,30 @@ def _predict_yolo(image_bytes: bytes) -> dict:
     }
 
 
+def _predict_yolo26(image_bytes: bytes) -> dict:
+    image_label, image_score, defect_type, mask_image, overlay_image = run_yolo26_pipeline(
+        image_bytes
+    )
+    status = "defective" if image_label == 1 else "not_defective"
+
+    return {
+        "status": status,
+        "anomaly_score": float(image_score),
+        "defect_type": defect_type,
+        "mask": encode_image(mask_image),
+        "image": encode_image(overlay_image),
+    }
+
+
 def predict(image_bytes: bytes, model: str | None = None) -> dict:
     backend = (model or default_backend).strip().lower()
     if backend == "patchcore":
         return _predict_patchcore(image_bytes)
     if backend == "yolo":
         return _predict_yolo(image_bytes)
+    if backend == "yolo26":
+        return _predict_yolo26(image_bytes)
     raise ValueError(
-        f"Modèle non pris en charge : '{backend}'. Valeurs attendues : 'patchcore' ou 'yolo'."
+        f"Modèle non pris en charge : '{backend}'. "
+        "Valeurs attendues : 'patchcore', 'yolo' ou 'yolo26'."
     )
